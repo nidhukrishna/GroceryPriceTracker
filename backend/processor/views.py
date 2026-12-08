@@ -16,16 +16,15 @@ def process_receipt_view(request):
     if not image_file:
         return Response({'error': 'No image provided.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    parsed_items = extract_and_categorize_from_image(image_file)
+    parsed_items, error_msg = extract_and_categorize_from_image(image_file)
 
-    if not parsed_items:
+    if error_msg or not parsed_items:
         return Response(
-            {'error': 'Could not extract items from this receipt. Please try a clearer photo.'},
+            {'error': error_msg or 'Could not extract items from this receipt.'},
             status=status.HTTP_400_BAD_REQUEST
         )
 
     try:
-        # Reset file pointer before Django saves the image to Receipt model
         image_file.seek(0)
         receipt = Receipt.objects.create(user=request.user, image=image_file)
 
@@ -95,7 +94,6 @@ class TopItemsView(APIView):
 
 
 class ItemHistoryView(APIView):
-    """Returns price history for a specific item across all receipts of the logged-in user."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, item_name, *args, **kwargs):
